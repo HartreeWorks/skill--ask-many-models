@@ -1,6 +1,6 @@
 ---
 name: ask-many-models
-description: Query multiple model families and synthesise consensus and disagreement. Use for model comparisons or `/amm`; use `best-of-n` for repeated samples from one model.
+description: Query multiple model families and synthesise consensus and disagreement. Use for model comparisons or `/amm`.
 ---
 
 # Ask Many Models
@@ -252,10 +252,13 @@ cd "$HOME/.claude/skills/ask-many-models" && yarn query \
   --output-format both \
   [--image "<path>"] \
   [--system-prompt "<path>"] \
+  [--keys "<profile>"] \
   "<prompt>"
 ```
 
 For an individually-picked set, swap `--preset` for `--models "<id1>,<id2>,..."`.
+
+**API key profile.** If `data/user-defaults.json` has `key_profiles`, choose a profile yourself from the conversation context using each profile's rule, pass `--keys <profile>`, and tell the user which one you used in the "Querying" line. Do not ask unless the rules leave it unclear. The script refuses to run without `--keys` when profiles are configured. If it reports an unknown profile, tell the user that profile's keys are not set up and ask before using another.
 
 The script prints the auto-generated output directory path (`data/model-outputs/<timestamp>-<slug>/`) and writes `results.md`, `results.html`, `responses.json`, `prompt.md`, and `individual/<model>.md` files.
 
@@ -313,7 +316,7 @@ This inserts the synthesis at the top of `results.md` (after the `# Multi-Model 
 npx tsx scripts/resynthesise.ts "<output-dir>"
 ```
 
-This calls Claude Opus 4.8 via the Anthropic API and costs tokens.
+This calls Claude Opus 5.5 via the Anthropic API and costs tokens.
 
 ## Step 5: Open results
 

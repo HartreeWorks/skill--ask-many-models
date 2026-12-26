@@ -11,22 +11,30 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^3.0.71",
-    "@ai-sdk/google": "^3.0.20",
-    "@ai-sdk/mistral": "^3.0.39",
-    "@ai-sdk/openai": "^3.0.25",
-    "@ai-sdk/xai": "^3.0.46",
+    "@ai-sdk/anthropic": "3.0.132",
+    "@ai-sdk/google": "3.0.134",
+    "@ai-sdk/mistral": "3.0.73",
+    "@ai-sdk/openai": "3.0.129",
+    "@ai-sdk/openai-compatible": "2.0.84",
+    "@ai-sdk/xai": "3.0.142",
     "@google/genai": "^2.10.0",
-    "ai": "^6.0.68",
+    "ai": "6.0.308",
     "commander": "^12.0.0",
     "dotenv": "^16.0.0",
     "marked": "^17.0.1",
     "openai": "^6.16.0",
+    "undici": "6.29.1",
     "zod": "^4.3.5"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0"
+  },
+  "resolutions": {
+    "@ai-sdk/provider-utils": "4.0.60",
+    "@ai-sdk/openai-compatible": "2.0.84",
+    "@ai-sdk/gateway": "3.0.216",
+    "@opentelemetry/api": "1.9.1"
   }
 }

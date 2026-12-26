@@ -3,49 +3,55 @@
     "defaults": {
       "description": "Recommended cross-provider frontier models",
       "models": [
-        "gpt-5.6-sol",
-        "claude-4.8-opus-thinking",
-        "gemini-3.1-pro",
-        "grok-4.5"
+        "gpt-6.3-astra",
+        "claude-fable-5-2",
+        "gemini-4-carbon",
+        "grok-4.7"
       ],
-      "timeout_seconds": 600
+      "timeout_seconds": 1800
     },
     "quick": {
       "description": "Fast responses from efficient models",
       "models": [
-        "gemini-3-flash",
-        "grok-4.5",
-        "claude-4.6-sonnet"
+        "gpt-6-luna",
+        "gemini-4-hydrogen",
+        "grok-4.7-low",
+        "claude-haiku-5.5"
       ],
       "timeout_seconds": 180
     },
     "comprehensive": {
-      "description": "All default models plus GPT-5.5 Pro",
+      "description": "Default models plus premium OpenAI, Anthropic and Mistral tiers, Claude Opus 4.6, and Kimi, Qwen and GLM via OpenRouter",
       "models": [
-        "gpt-5.6-sol",
-        "claude-4.8-opus-thinking",
-        "gemini-3.1-pro",
-        "grok-4.5",
-        "gpt-5.5-pro"
+        "gpt-6.3-astra",
+        "claude-fable-5-2",
+        "gemini-4-carbon",
+        "grok-4.7",
+        "gpt-6.2-sol",
+        "claude-opus-5.5",
+        "magistral-medium",
+        "claude-opus-4.6",
+        "kimi-k3.1-pro",
+        "qwen3.8-open",
+        "glm-5.4"
       ],
-      "timeout_seconds": 600
+      "timeout_seconds": 1800
     },
     "deep-research": {
       "description": "Deep research (10-20 min per model)",
       "models": [
         "openai-deep-research",
-        "gemini-deep-research",
-        "gpt-5.5-pro"
+        "gemini-deep-research"
       ],
       "timeout_seconds": 3600
     },
     "comprehensive-deep": {
       "description": "Default models plus OpenAI and Gemini deep research",
       "models": [
-        "gpt-5.6-sol",
-        "claude-4.8-opus-thinking",
-        "gemini-3.1-pro",
-        "grok-4.5",
+        "gpt-6.3-astra",
+        "claude-fable-5-2",
+        "gemini-4-carbon",
+        "grok-4.7",
         "openai-deep-research",
         "gemini-deep-research"
       ],
@@ -53,115 +59,116 @@
     }
   },
   "models": {
-    "gpt-5.6-sol": {
+    "gpt-6.3-astra": {
       "provider": "openai",
-      "model_id": "gpt-5.6-sol",
-      "display_name": "GPT-5.6 Sol",
+      "model_id": "gpt-6.3-astra",
+      "display_name": "GPT-6.3 Astra",
       "type": "api",
-      "max_tokens": 64000,
+      "max_tokens": 128000,
       "reasoning": true,
-      "reasoning_effort": "high",
+      "reasoning_effort": "max",
       "vision": true
     },
-    "gpt-5.5-thinking": {
+    "gpt-6.2-sol": {
       "provider": "openai",
-      "model_id": "gpt-5.5",
-      "display_name": "GPT-5.5",
+      "model_id": "gpt-6.2-sol",
+      "display_name": "GPT-6.2 Sol",
       "type": "api",
-      "max_tokens": 64000,
+      "max_tokens": 128000,
       "reasoning": true,
-      "reasoning_effort": "high",
+      "reasoning_effort": "max",
       "vision": true
     },
-    "gpt-5.5-pro": {
-      "provider": "openai-deep",
-      "model_id": "gpt-5.5-pro",
-      "display_name": "GPT-5.5 Pro",
-      "type": "api",
-      "max_tokens": 64000,
-      "slow": true,
-      "deep_research": true,
-      "timeout_seconds": 3600,
-      "poll_interval_ms": 10000,
-      "vision": true
-    },
-    "gpt-5.4-thinking": {
+    "gpt-6-luna": {
       "provider": "openai",
-      "model_id": "gpt-5.4",
-      "display_name": "GPT-5.4",
+      "model_id": "gpt-6-luna",
+      "display_name": "GPT-6 Luna",
       "type": "api",
       "max_tokens": 32000,
       "reasoning": true,
       "reasoning_effort": "high",
       "vision": true
     },
-    "gpt-5.4-pro": {
-      "provider": "openai-deep",
-      "model_id": "gpt-5.4-pro",
-      "display_name": "GPT-5.4 Pro",
-      "type": "api",
-      "max_tokens": 32000,
-      "slow": true,
-      "deep_research": true,
-      "timeout_seconds": 3600,
-      "poll_interval_ms": 10000,
-      "vision": true
-    },
-    "claude-4.8-opus-thinking": {
+    "claude-fable-5-2": {
       "provider": "anthropic",
-      "model_id": "claude-opus-4-8",
-      "display_name": "Claude 4.8 Opus",
+      "model_id": "claude-fable-5-2",
+      "display_name": "Claude Fable 5.2",
       "type": "api",
-      "max_tokens": 32000,
+      "max_tokens": 128000,
       "reasoning": true,
+      "reasoning_effort": "max",
       "vision": true
     },
-    "claude-4.6-sonnet": {
+    "claude-opus-5.5": {
       "provider": "anthropic",
-      "model_id": "claude-sonnet-4-6",
-      "display_name": "Claude 4.6 Sonnet",
+      "model_id": "claude-opus-5-5",
+      "display_name": "Claude Opus 5.5",
+      "type": "api",
+      "max_tokens": 128000,
+      "reasoning": true,
+      "reasoning_effort": "max",
+      "vision": true
+    },
+    "claude-opus-4.6": {
+      "provider": "anthropic",
+      "model_id": "claude-opus-4-6",
+      "display_name": "Claude Opus 4.6",
+      "type": "api",
+      "max_tokens": 128000,
+      "reasoning": true,
+      "reasoning_effort": "max",
+      "vision": true
+    },
+    "claude-sonnet-5.5": {
+      "provider": "anthropic",
+      "model_id": "claude-sonnet-5-5",
+      "display_name": "Claude Sonnet 5.5",
+      "type": "api",
+      "max_tokens": 64000,
+      "vision": true
+    },
+    "claude-haiku-5.5": {
+      "provider": "anthropic",
+      "model_id": "claude-haiku-5-5",
+      "display_name": "Claude Haiku 5.5",
       "type": "api",
       "max_tokens": 16000,
       "vision": true
     },
-    "gemini-3.1-pro": {
+    "gemini-4-carbon": {
       "provider": "google",
-      "model_id": "gemini-3.1-pro-preview",
-      "display_name": "Gemini 3.1 Pro",
+      "model_id": "gemini-4-carbon",
+      "display_name": "Gemini 4 Carbon",
       "type": "api",
-      "max_tokens": 32000,
-      "vision": true
-    },
-    "gemini-3-flash": {
-      "provider": "google",
-      "model_id": "gemini-3-flash-preview",
-      "display_name": "Gemini 3 Flash",
-      "type": "api",
-      "max_tokens": 16000,
-      "vision": true
-    },
-    "gemini-3.1-flash-lite": {
-      "provider": "google",
-      "model_id": "gemini-3.1-flash-lite",
-      "display_name": "Gemini 3.1 Flash-Lite",
-      "type": "api",
-      "max_tokens": 16000,
-      "vision": true
-    },
-    "grok-4.5": {
-      "provider": "xai",
-      "model_id": "grok-4.5",
-      "display_name": "Grok 4.5",
-      "type": "api",
-      "max_tokens": 32000,
+      "max_tokens": 65536,
       "reasoning": true,
       "reasoning_effort": "high",
       "vision": true
     },
-    "grok-4.5-low": {
+    "gemini-4-hydrogen": {
+      "provider": "google",
+      "model_id": "gemini-4-hydrogen",
+      "display_name": "Gemini 4 Hydrogen",
+      "type": "api",
+      "max_tokens": 65536,
+      "reasoning": true,
+      "reasoning_effort": "high",
+      "vision": true
+    },
+    "grok-4.7": {
       "provider": "xai",
-      "model_id": "grok-4.5",
-      "display_name": "Grok 4.5 Low Reasoning",
+      "model_id": "grok-4.7",
+      "display_name": "Grok 4.7",
+      "type": "api",
+      "max_tokens": 64000,
+      "reasoning": true,
+      "reasoning_effort": "xhigh",
+      "vision": true
+    },
+    "grok-4.7-low": {
+      "provider": "xai",
+      "model_id": "grok-4.7",
+      "display_name": "Grok 4.7 Low Reasoning",
       "type": "api",
       "max_tokens": 16000,
       "reasoning": true,
@@ -184,21 +191,60 @@
     },
     "openai-deep-research": {
       "provider": "openai-deep",
-      "model_id": "o3-deep-research",
-      "display_name": "OpenAI Deep Research",
+      "model_id": "gpt-6.3-astra",
+      "display_name": "OpenAI Deep Research (GPT-6.3 Astra + web search)",
       "type": "api",
       "deep_research": true,
       "timeout_seconds": 2400,
-      "poll_interval_ms": 10000
+      "poll_interval_ms": 10000,
+      "reasoning_effort": "xhigh"
     },
     "gemini-deep-research": {
       "provider": "gemini-deep",
-      "model_id": "deep-research-pro-preview-12-2025",
-      "display_name": "Gemini Deep Research",
+      "model_id": "deep-research-max-preview-04-2026",
+      "display_name": "Gemini Deep Research Max",
       "type": "api",
       "deep_research": true,
       "timeout_seconds": 1500,
       "poll_interval_ms": 10000
+    },
+    "kimi-k3.1-pro": {
+      "provider": "openrouter",
+      "model_id": "moonshotai/kimi-k3.1-pro",
+      "display_name": "Kimi K3.1 Pro",
+      "type": "api",
+      "max_tokens": 64000,
+      "reasoning": true,
+      "reasoning_effort": "xhigh"
+    },
+    "qwen3.8-open": {
+      "provider": "openrouter",
+      "model_id": "qwen/qwen3.8-2.4t-a95b",
+      "display_name": "Qwen3.8 (open-weight Max)",
+      "type": "api",
+      "max_tokens": 64000,
+      "reasoning": true,
+      "reasoning_effort": "xhigh"
+    },
+    "glm-5.4": {
+      "provider": "openrouter",
+      "model_id": "z-ai/glm-5.4",
+      "display_name": "GLM-5.4",
+      "type": "api",
+      "max_tokens": 64000,
+      "reasoning": true,
+      "reasoning_effort": "xhigh",
+      "vision": true
+    },
+    "gemini-4-neon": {
+      "provider": "google",
+      "model_id": "gemini-4-neon",
+      "display_name": "Gemini 4 Neon",
+      "type": "api",
+      "max_tokens": 65536,
+      "reasoning": true,
+      "reasoning_effort": "high",
+      "vision": true
     }
   },
   "defaults": {

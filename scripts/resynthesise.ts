@@ -4,7 +4,7 @@
  *
  * Usage:
  *   npx tsx scripts/resynthesise.ts <output-dir>
- *     → Re-query Claude Opus 4.8 via the Anthropic API (for unattended use).
+ *     → Re-query Claude Opus 5.5 via the Anthropic API (for unattended use).
  *
  *   npx tsx scripts/resynthesise.ts <output-dir> --file <synthesis.md>
  *     → Read synthesis text from a file (for in-session Claude Code use,
@@ -16,8 +16,8 @@
  * regenerated to match.
  */
 
-import { config as dotenvConfig } from 'dotenv';
-dotenvConfig({ override: true });
+import { loadApiKeys } from './keys.js';
+loadApiKeys();
 
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -35,6 +35,10 @@ function parseArgs(argv: string[]): Args {
     const a = args[i];
     if (a === '--file') {
       file = args[++i];
+    } else if (a === '--keys') {
+      i++;
+    } else if (a.startsWith('--keys=')) {
+      continue;
     } else if (!dir) {
       dir = a;
     }
@@ -60,11 +64,11 @@ async function fetchSynthesisFromApi(dir: string): Promise<string> {
   const data = JSON.parse(readFileSync(responsesPath, 'utf-8'));
   const synthesisPrompt = generateSynthesisPrompt(data.prompt, data.results, 'executive');
 
-  console.log(`\n✨ Synthesising via Anthropic API (Claude Opus 4.8)\n   ${data.results.length} model results, prompt ${String(data.prompt).length} chars\n`);
+  console.log(`\n✨ Synthesising via Anthropic API (Claude Opus 5.5)\n   ${data.results.length} model results, prompt ${String(data.prompt).length} chars\n`);
 
   const anthropic = createAnthropic({ baseURL: 'https://api.anthropic.com/v1' });
   const res = await generateText({
-    model: anthropic('claude-opus-4-8'),
+    model: anthropic('claude-opus-5-5'),
     prompt: synthesisPrompt,
     maxOutputTokens: 16000,
     providerOptions: {

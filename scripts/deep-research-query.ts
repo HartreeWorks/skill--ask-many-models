@@ -75,7 +75,25 @@ async function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Query OpenAI Deep Research (o3-deep-research)
+ * Retry a status poll through transient network errors ("fetch failed",
+ * resets, 5xx), so one blip doesn't abandon a long-running research job.
+ */
+async function pollWithRetry<T>(poll: () => Promise<T>, attempts = 6): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await poll();
+    } catch (error) {
+      const message = error instanceof Error ? `${error.message} ${String((error as any).cause ?? '')}` : String(error);
+      const transient = /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|network|\b5\d\d\b|timeout/i.test(message);
+      if (!transient || attempt >= attempts) throw error;
+      await sleep(Math.min(5000 * attempt, 30000));
+    }
+  }
+}
+
+/**
+ * Query OpenAI deep research: a reasoning model with web search in background mode
+ * (OpenAI shut down its dedicated o3/o4-mini deep research models in July 2026)
  */
 export async function queryOpenAIDeepResearch(config: DeepResearchConfig): Promise<DeepResearchResult> {
   const startTime = Date.now();
@@ -111,8 +129,8 @@ export async function queryOpenAIDeepResearch(config: DeepResearchConfig): Promi
           content: [{ type: 'input_text', text: config.prompt }],
         },
       ],
-      reasoning: { summary: 'detailed' },
-      tools: [{ type: 'web_search_preview' }],
+      reasoning: { summary: 'detailed', effort: config.modelConfig.reasoning_effort ?? 'xhigh' },
+      tools: [{ type: 'web_search' }],
       background: true,
     });
 
@@ -163,7 +181,7 @@ export async function queryOpenAIDeepResearch(config: DeepResearchConfig): Promi
       }
 
       await sleep(pollInterval);
-      response = await client.responses.retrieve(requestId);
+      response = await pollWithRetry(() => client.responses.retrieve(requestId));
 
       config.onProgress?.({
         modelName: config.modelName,
@@ -291,7 +309,7 @@ export async function queryGeminiDeepResearch(config: DeepResearchConfig): Promi
 
     // Poll for completion
     while (true) {
-      const result = await client.interactions.get(requestId);
+      const result = await pollWithRetry(() => client.interactions.get(requestId));
 
       if (result.status === 'completed') {
         // v2 exposes the concatenated final text via `output_text` (the v1 `outputs`

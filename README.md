@@ -1,6 +1,10 @@
 # Ask Many Models
 
-A Claude Code skill for querying multiple AI models (GPT, Claude, Gemini, Grok) in parallel and synthesising their responses. The recommended set uses GPT-5.6 Sol with high reasoning effort alongside frontier models from other providers.
+A Claude Code skill for querying multiple AI models (GPT, Claude, Gemini, Grok) in parallel and synthesising their responses. The recommended set queries each provider's strongest model at its highest reasoning effort.
+
+![Ask Many Models in a terminal: four models answer whether a small team should start on SQLite or Postgres, and the agent reports a two–two split and the takeaway](./assets/amm-demo.png)
+
+Condensed from a real run of the default set: GPT-6.3 Astra, Claude Fable 5.2, Gemini 4 Carbon and Grok 4.7 answer in parallel, then your agent synthesises where they agree and split.
 
 ## Usage
 

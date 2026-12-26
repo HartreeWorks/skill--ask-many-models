@@ -4,8 +4,8 @@
  * Returns JSON with validation results for each provider
  */
 
-import { config as dotenvConfig } from 'dotenv';
-dotenvConfig({ override: true });
+import { loadApiKeys } from './keys.js';
+loadApiKeys();
 
 interface ValidationResult {
   provider: string;
@@ -96,7 +96,7 @@ async function validateAnthropic(): Promise<ValidationResult> {
         'content-type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'claude-3-haiku-20240307',
+        model: 'claude-haiku-5-5',
         max_tokens: 1,
         messages: [{ role: 'user', content: 'Hi' }]
       })
@@ -143,8 +143,32 @@ async function validateMistral(): Promise<ValidationResult> {
   }
 }
 
+async function validateOpenRouter(): Promise<ValidationResult> {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key || key === 'sk-or-...' || key.length < 20) {
+    return { provider: 'openrouter', valid: false, error: 'No valid key configured' };
+  }
+
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/key', {
+      headers: { 'Authorization': `Bearer ${key}` }
+    });
+
+    if (response.ok) {
+      return { provider: 'openrouter', valid: true };
+    } else if (response.status === 401) {
+      return { provider: 'openrouter', valid: false, error: 'Invalid API key' };
+    } else {
+      return { provider: 'openrouter', valid: false, error: `HTTP ${response.status}` };
+    }
+  } catch (e) {
+    return { provider: 'openrouter', valid: false, error: String(e) };
+  }
+}
+
 async function main() {
-  const provider = process.argv[2];
+  const args = process.argv.slice(2);
+  const provider = args.find((a, i) => !a.startsWith('--keys') && args[i - 1] !== '--keys');
 
   let results: ValidationResult[];
 
@@ -166,6 +190,9 @@ async function main() {
       case 'mistral':
         results = [await validateMistral()];
         break;
+      case 'openrouter':
+        results = [await validateOpenRouter()];
+        break;
       default:
         console.error(`Unknown provider: ${provider}`);
         process.exit(1);
@@ -177,7 +204,8 @@ async function main() {
       validateGoogle(),
       validateXAI(),
       validateAnthropic(),
-      validateMistral()
+      validateMistral(),
+      validateOpenRouter()
     ]);
   }
 

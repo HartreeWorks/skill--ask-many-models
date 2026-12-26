@@ -5,13 +5,14 @@
  * Usage:
  *   yarn query "What are the pros and cons of Rust vs Go?"
  *   yarn query --preset quick "Explain quantum computing"
- *   yarn query --models gpt-5.6-sol,gemini-3-flash "Your question"
+ *   yarn query --models gpt-6.3-astra,claude-fable-5-2,gemini-4-carbon,grok-4.7 "Your question"
  */
 
-import { config as dotenvConfig } from 'dotenv';
-dotenvConfig({ override: true });
+import { loadApiKeys, missingKeyError, requireKeyProfileIfConfigured, selectedKeyProfile } from './keys.js';
+loadApiKeys();
 import { program } from 'commander';
-import { generateText, type Tool } from 'ai';
+import { generateText, streamText, type Tool } from 'ai';
+import { Agent, setGlobalDispatcher } from 'undici';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { openai } from '@ai-sdk/openai';
 import { google } from '@ai-sdk/google';
@@ -47,7 +48,6 @@ import {
   saveSynthesis,
   formatResultsForDisplay,
 } from './synthesis.js';
-import { notifyQueryComplete, isTerminalNotifierInstalled } from './notify.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = join(__dirname, '..');
@@ -253,7 +253,19 @@ class ProgressTracker extends EventEmitter {
 // NOTE: Update this list when changing model IDs in models.json
 function getReasoningProviderOptions(
   modelConfig: import('./models.js').ModelConfig
-): Parameters<typeof generateText>[0]['providerOptions'] | undefined {
+): Parameters<typeof streamText>[0]['providerOptions'] | undefined {
+  if (modelConfig.provider === 'openrouter') {
+    return {
+      openrouter: {
+        // Only route to hosts that neither retain nor train on prompts
+        provider: { zdr: true, data_collection: 'deny', ...modelConfig.openrouter_provider },
+        ...(modelConfig.reasoning
+          ? { reasoning: { effort: modelConfig.reasoning_effort || 'high' } }
+          : {}),
+      },
+    };
+  }
+
   if (!modelConfig.reasoning) return undefined;
 
   if (modelConfig.provider === 'openai') {
@@ -272,12 +284,23 @@ function getReasoningProviderOptions(
     };
   }
 
+  if (modelConfig.provider === 'google') {
+    return {
+      google: {
+        thinkingConfig: {
+          thinkingLevel: modelConfig.reasoning_effort || 'high',
+        },
+      },
+    };
+  }
+
   if (modelConfig.provider === 'anthropic') {
     return {
       anthropic: {
         thinking: {
           type: 'adaptive',
         },
+        effort: modelConfig.reasoning_effort || 'high',
       },
     };
   }
@@ -313,6 +336,24 @@ function getWebSearchTools(
   }
 }
 
+// Max-effort responses can take far longer than undici's 5-minute header and
+// body timeouts. Each model call has its own AbortController deadline instead.
+setGlobalDispatcher(new Agent({ headersTimeout: 0, bodyTimeout: 0 }));
+
+// Stream so response headers arrive immediately; awaiting the text still
+// yields the complete response.
+async function streamToCompletion(options: Parameters<typeof streamText>[0]) {
+  let streamError: unknown;
+  const stream = streamText({ ...options, onError: ({ error }) => { streamError = error; } });
+  try {
+    const text = await stream.text;
+    if (streamError) throw streamError;
+    return { text, usage: await stream.totalUsage };
+  } catch (error) {
+    throw streamError ?? error;
+  }
+}
+
 // Query a single model
 async function queryModel(
   modelName: string,
@@ -323,6 +364,11 @@ async function queryModel(
   systemPrompt?: string
 ): Promise<ModelResult> {
   const startTime = Date.now();
+
+  const keyError = config.models[modelName] && missingKeyError(config.models[modelName].provider);
+  if (keyError) {
+    return { model: modelName, status: 'error', error: keyError };
+  }
 
   const model = createModel(modelName, config);
   if (!model) {
@@ -343,9 +389,11 @@ async function queryModel(
   // Get web search tools for this provider
   const tools = modelConfig ? getWebSearchTools(modelConfig) : undefined;
 
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let timedOut = false;
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    timeout = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
 
     let result;
 
@@ -357,7 +405,7 @@ async function queryModel(
                        ext === '.gif' ? 'image/gif' :
                        ext === '.webp' ? 'image/webp' : 'image/jpeg';
 
-      const imageOptions: Parameters<typeof generateText>[0] = {
+      const imageOptions: Parameters<typeof streamText>[0] = {
         model,
         ...(systemPrompt ? { system: systemPrompt } : {}),
         messages: [{
@@ -376,11 +424,11 @@ async function queryModel(
         imageOptions.providerOptions = getReasoningProviderOptions(modelConfig);
       }
 
-      result = await generateText(imageOptions);
+      result = await streamToCompletion(imageOptions);
     } else if (hasImage && !supportsVision) {
       // Model doesn't support vision - add note to prompt
       const modifiedPrompt = `[Note: An image was provided but ${modelName} doesn't support vision.]\n\n${prompt}`;
-      result = await generateText({
+      result = await streamToCompletion({
         model,
         ...(systemPrompt ? { system: systemPrompt } : {}),
         prompt: modifiedPrompt,
@@ -390,7 +438,7 @@ async function queryModel(
       });
     } else {
       // Text-only query
-      const generateOptions: Parameters<typeof generateText>[0] = {
+      const generateOptions: Parameters<typeof streamText>[0] = {
         model,
         ...(systemPrompt ? { system: systemPrompt } : {}),
         prompt,
@@ -403,10 +451,8 @@ async function queryModel(
         generateOptions.providerOptions = getReasoningProviderOptions(modelConfig);
       }
 
-      result = await generateText(generateOptions);
+      result = await streamToCompletion(generateOptions);
     }
-
-    clearTimeout(timeout);
 
     return {
       model: modelName,
@@ -418,7 +464,7 @@ async function queryModel(
   } catch (error) {
     const latencyMs = Date.now() - startTime;
 
-    if (error instanceof Error && error.name === 'AbortError') {
+    if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
       return {
         model: modelName,
         status: 'timeout',
@@ -433,6 +479,10 @@ async function queryModel(
       error: error instanceof Error ? error.message : String(error),
       latencyMs,
     };
+  } finally {
+    // Clear the deadline on both success and failure. Without this, a failed
+    // request leaves its timer alive until the full model timeout expires.
+    if (timeout) clearTimeout(timeout);
   }
 }
 
@@ -890,6 +940,7 @@ async function queryModelsWithProgress(options: QueryModelsOptions): Promise<Mod
 
   // Print header info
   console.log(`\n\x1b[36m📡 Querying ${modelNames.length} models...\x1b[0m`);
+  console.log(`API keys: ${selectedKeyProfile() ?? 'default (.env)'}`);
   if (imagePath) {
     console.log(`Image: ${imagePath}`);
     console.log(`Vision models: ${modelNames.filter(m => config.models[m]?.vision === true).join(', ') || 'none'}`);
@@ -1044,11 +1095,11 @@ async function performSynthesis(
   const synthesisPrompt = generateSynthesisPrompt(prompt, results, depth);
 
   if (useFastModel) {
-    console.log('\n\x1b[35m✨ Running Synthesis with Gemini 3 Flash\x1b[0m\n');
+    console.log('\n\x1b[35m✨ Running Synthesis with Gemini 4 Hydrogen\x1b[0m\n');
 
     try {
       const result = await generateText({
-        model: google('gemini-3-flash-preview'),
+        model: google('gemini-4-hydrogen'),
         prompt: synthesisPrompt,
         maxOutputTokens: 8000,
       });
@@ -1059,11 +1110,11 @@ async function performSynthesis(
       throw error;
     }
   } else {
-    console.log('\n\x1b[35m✨ Running Synthesis with Claude Opus 4.8\x1b[0m\n');
+    console.log('\n\x1b[35m✨ Running Synthesis with Claude Opus 5.5\x1b[0m\n');
 
     try {
       const result = await generateText({
-        model: createAnthropic({ baseURL: 'https://api.anthropic.com/v1' })('claude-opus-4-8'),
+        model: createAnthropic({ baseURL: 'https://api.anthropic.com/v1' })('claude-opus-5-5'),
         prompt: synthesisPrompt,
         maxOutputTokens: 16000,
         providerOptions: {
@@ -1250,8 +1301,10 @@ async function runQuery(
     context?: string;
     systemPrompt?: string;
     outputFormat?: string;
+    keys?: string;
   }
 ): Promise<void> {
+  requireKeyProfileIfConfigured();
   const config = loadConfig();
   const outputFormat = (options.outputFormat || 'markdown') as OutputFormat;
 
@@ -1289,7 +1342,7 @@ async function runQuery(
   if (options.models) {
     // Explicit model list
     modelNames = options.models.split(',').map((m) => m.trim());
-    timeoutSeconds = options.timeout || 600;
+    timeoutSeconds = options.timeout || 1800;
   } else {
     // Use preset
     const presetName = options.preset || config.defaults.preset;
@@ -1314,7 +1367,7 @@ async function runQuery(
 
     const { apiModels } = getPresetModels(presetName, config);
     modelNames = apiModels;
-    timeoutSeconds = preset.timeout_seconds || options.timeout || 600;
+    timeoutSeconds = options.timeout || preset.timeout_seconds || 1800;
   }
 
   if (modelNames.length === 0) {
@@ -1631,6 +1684,7 @@ program
   .option('-s, --synthesise', 'Run automatic synthesis after queries complete')
   .option('--synthesis-depth <level>', 'Synthesis depth: brief, executive, full', 'executive')
   .option('--output-format <format>', 'Output format: markdown, html, both', 'markdown')
+  .option('--keys <profile>', 'API key profile: loads .env.<profile> instead of .env')
   .action(runQuery);
 
 program

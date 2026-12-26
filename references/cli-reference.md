@@ -122,4 +122,4 @@ arrive.
 | Browser unavailable | Warns to restart with `--chrome` |
 
 Desktop notifications fire on completion, async completion and errors, via
-`terminal-notifier` (`brew install terminal-notifier`).
+`alerter` (`brew install alerter`).

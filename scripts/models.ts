@@ -7,13 +7,14 @@ import { google } from '@ai-sdk/google';
 import { xai } from '@ai-sdk/xai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { mistral } from '@ai-sdk/mistral';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 
 export interface ModelConfig {
-  provider: 'openai' | 'google' | 'xai' | 'anthropic' | 'mistral' | 'openai-deep' | 'gemini-deep';
+  provider: 'openai' | 'google' | 'xai' | 'anthropic' | 'mistral' | 'openrouter' | 'openai-deep' | 'gemini-deep';
   display_name?: string;
   reasoning?: boolean;
-  reasoning_effort?: 'low' | 'medium' | 'high';
+  reasoning_effort?: 'low' | 'medium' | 'high' | 'xhigh' | 'max';
   model_id: string;
   type: 'api' | 'browser';
   max_tokens?: number;
@@ -29,6 +30,8 @@ export interface ModelConfig {
   web_search?: boolean;
   /** Model accepts image input. Single source of truth — do not duplicate. */
   vision?: boolean;
+  /** OpenRouter provider routing, merged over the zero-data-retention default */
+  openrouter_provider?: Record<string, unknown>;
 }
 
 export interface PresetConfig {
@@ -81,6 +84,13 @@ export function createModel(modelName: string, config: Config): LanguageModel | 
     }
     case 'mistral':
       return mistral(modelConfig.model_id);
+    case 'openrouter':
+      return createOpenAICompatible({
+        name: 'openrouter',
+        baseURL: 'https://openrouter.ai/api/v1',
+        apiKey: process.env.OPENROUTER_API_KEY,
+        headers: { 'X-Title': 'ask-many-models' },
+      }).chatModel(modelConfig.model_id);
     case 'openai-deep':
     case 'gemini-deep':
       // Deep research models are handled separately, not via Vercel AI SDK

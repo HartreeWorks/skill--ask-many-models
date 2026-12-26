@@ -20,5 +20,9 @@ config.json
 data/system-prompts.json
 data/user-defaults.json
 
+# API key profiles (.env.<profile>)
+.env.*
+!.env.example
+
 # Private local data (not published)
 data/

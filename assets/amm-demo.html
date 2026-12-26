@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ask-many-models demo</title>
+<style>
+body{margin:0;background:#e7e5e4;font-family:ui-monospace,"SF Mono",Menlo,monospace;}
+.term{width:900px;margin:24px;background:#1c1917;color:#e7e5e4;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);overflow:hidden}
+.bar{background:#292524;padding:10px 14px;display:flex;gap:8px;align-items:center}
+.bar i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.bar span{color:#a8a29e;font-size:13px;margin-left:10px}
+.body{padding:18px 22px 22px;font-size:14px;line-height:1.55;white-space:pre-wrap}
+.you{color:#5eead4}.dim{color:#a8a29e}.hd{color:#fde68a;font-weight:600}b{color:#fafaf9}.ok{color:#86efac}
+</style></head><body><div class="term">
+<div class="bar"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#4ade80"></i><span>claude — internal-tool</span></div>
+<div class="body"><span class="you">&gt; /amm A five-person team is building an internal tool with a few hundred users.
+  Should they start on SQLite or Postgres?</span>
+
+<span class="dim">⏺ Querying 4 models…</span>
+  <span class="ok">✓</span> GPT-6.3 Astra 16s   <span class="ok">✓</span> Claude Fable 5.2 12s   <span class="ok">✓</span> Gemini 4 Carbon 20s   <span class="ok">✓</span> Grok 4.7 29s
+
+<span class="hd">The panel splits two–two</span>
+<b>SQLite</b>    GPT-6.3 Astra, Grok 4.7: simplest to run on one server; switch if you add
+          app instances or see write contention.
+<b>Postgres</b>  Claude Fable 5.2, Gemini 4 Carbon: internal tools pick up concurrent writers,
+          scripts and dashboards; managed Postgres suits container deploys.
+
+<span class="hd">Where they agree</span>
+Either handles a few hundred users. The real question is operational: one server,
+or several app instances and outside tools reading the data?
+
+<span class="hd">Takeaway</span>
+Start on SQLite only if the tool will stay on a single server. Otherwise, Postgres.</div></div></body></html>

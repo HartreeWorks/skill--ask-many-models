@@ -1,8 +1,10 @@
 /**
- * Desktop notification wrapper using terminal-notifier (macOS)
+ * Desktop notification wrapper using alerter (macOS)
  */
 
-import { execSync } from 'child_process';
+import { execSync, spawn } from 'child_process';
+
+const ALERTER = '/opt/homebrew/bin/alerter';
 
 interface NotifyOptions {
   title: string;
@@ -14,11 +16,11 @@ interface NotifyOptions {
 }
 
 /**
- * Check if terminal-notifier is installed
+ * Check if alerter is installed
  */
-export function isTerminalNotifierInstalled(): boolean {
+export function isAlerterInstalled(): boolean {
   try {
-    execSync('which terminal-notifier', { stdio: 'ignore' });
+    execSync(`test -x ${ALERTER}`, { stdio: 'ignore' });
     return true;
   } catch {
     return false;
@@ -26,33 +28,34 @@ export function isTerminalNotifierInstalled(): boolean {
 }
 
 /**
- * Send a desktop notification using terminal-notifier
+ * Send a desktop notification using alerter.
+ *
+ * alerter blocks until the notification is clicked, dismissed, or times out,
+ * so it runs detached from this process. Click-to-open is handled by reading
+ * alerter's activation output in the detached shell.
  */
 export function notify(options: NotifyOptions): boolean {
-  if (!isTerminalNotifierInstalled()) {
-    console.warn(
-      'terminal-notifier not installed. Install with: brew install terminal-notifier'
-    );
+  if (!isAlerterInstalled()) {
+    console.warn('alerter not installed. Install with: brew install alerter');
     return false;
   }
 
   const args: string[] = [
+    ALERTER,
     '-title',
-    `"${escapeQuotes(options.title)}"`,
+    options.title,
     '-message',
-    `"${escapeQuotes(options.message)}"`,
+    options.message,
+    '-timeout',
+    '120',
   ];
 
   if (options.subtitle) {
-    args.push('-subtitle', `"${escapeQuotes(options.subtitle)}"`);
+    args.push('-subtitle', options.subtitle);
   }
 
   if (options.sound) {
-    args.push('-sound', options.sound);
-  }
-
-  if (options.open) {
-    args.push('-open', `"${escapeQuotes(options.open)}"`);
+    args.push('-sound', options.sound === 'default' ? 'Glass' : options.sound);
   }
 
   if (options.group) {
@@ -60,7 +63,17 @@ export function notify(options: NotifyOptions): boolean {
   }
 
   try {
-    execSync(`terminal-notifier ${args.join(' ')}`, { stdio: 'ignore' });
+    let child;
+    if (options.open) {
+      // A shell is needed here to capture alerter's activation output and
+      // conditionally open the target; all interpolated values are quoted.
+      const cmd = args.map(shQuote).join(' ');
+      const script = `r=$(${cmd}); case "$r" in @CONTENTCLICKED|@ACTIONCLICKED) open ${shQuote(options.open)};; esac`;
+      child = spawn('bash', ['-c', script], { detached: true, stdio: 'ignore' });
+    } else {
+      child = spawn(args[0], args.slice(1), { detached: true, stdio: 'ignore' });
+    }
+    child.unref();
     return true;
   } catch {
     // Notifications are non-critical - fail silently
@@ -69,10 +82,10 @@ export function notify(options: NotifyOptions): boolean {
 }
 
 /**
- * Escape double quotes for shell command
+ * Quote a string for safe use in a bash command
  */
-function escapeQuotes(str: string): string {
-  return str.replace(/"/g, '\\"');
+function shQuote(str: string): string {
+  return `'${str.replace(/'/g, "'\\''")}'`;
 }
 
 /**
